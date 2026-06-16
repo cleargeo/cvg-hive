@@ -99,6 +99,14 @@ waxcell_ledger_pqc.jsonl
 # Jupyter
 .ipynb_checkpoints/
 
+# Development artifacts (generated during SDK development)
+cvg_hive_sdk/_*.txt
+cvg_hive_sdk/_*.py
+cvg_hive_sdk/cmdtest.txt
+cvg_hive_sdk/*_test.txt
+cvg_hive_sdk/gen_out.txt
+cvg_hive_sdk/echo_test.txt
+
 # Temporary files
 *.tmp
 *.temp

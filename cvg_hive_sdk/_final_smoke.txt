@@ -1,0 +1,8 @@
+=== CVG Hive SDK Smoke Test ===
+1. HiveClient: HiveClient(queen=10.10.10.255:5343)
+2. PQCKeyPair fp: 1728beebf5996ef3
+3. verify() cosmic_seed_verified: True
+4. verify_invariant() verified: True algos: 11
+5. HiveNode: HiveNode(queen-01 @ 10.10.10.1 [enrolled])
+6. Pending node: HiveNode(pending-01 @ 10.10.10.2 [pending])
+=== ALL TESTS PASSED ===

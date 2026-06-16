@@ -1,0 +1,4 @@
+HiveClient: HiveClient(queen=10.10.10.255:5343)
+PQCKeyPair fp: 5576e7ef992a68b3
+verify: {'cosmic_seed_verified': True, 'hash': '6f7ddbb8bc8d068d198409bf382b0ac57efa2377c33b49e40e2b6816f1d8764a', 'expected': '6f7ddbb8bc8d068d198409bf382b0ac57efa2377c33b49e40e2b6816f1d8764a'}
+HiveNode: HiveNode(n1 @ 10.0.0.1 [enrolled]) enrolled: True

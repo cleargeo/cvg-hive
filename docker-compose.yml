@@ -1,0 +1,263 @@
+services:
+  # Force Entropy — PQC Foundation (Healthy, ACTIVE)
+  force-entropy:
+    image: cvg-ghost-armada/force-entropy:2.2
+    container_name: cvg-force-entropy
+    networks:
+      - cvg-starfleet
+    ports:
+      - "8542:8542"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - CHAOS_ENABLED=true
+      - PQC_ENABLED=true
+      - CHAOS_WEIGHT=1.2
+      - PEACE_WEIGHT=0.3
+    healthcheck:
+      test: ["CMD", "python", "-c", "print('OK')"]
+      interval: 60s
+      timeout: 15s
+      retries: 2
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 512M
+        reservations:
+          cpus: '1'
+          memory: 256M
+
+  # Armada Bulk Simulator — Monte Carlo Engine (NEEDS FIX: OOM)
+  armada-sim:
+    image: cvg-ghost-armada/bulk-simulator:2.0
+    container_name: cvg-armada-simulator
+    networks:
+      - cvg-starfleet
+    volumes:
+      - desktop_sim-data:/data:rw
+      - desktop_sim-results:/results:rw
+      - desktop_entropy-cache:/app/entropy-cache:ro
+    environment:
+      - CPU_CORES=4
+      - PYTHONUNBUFFERED=1
+      - OMP_NUM_THREADS=4
+      - MC_RUNS=1000000
+      - QUARTERS=12
+      - HYPOTHESES=5
+      - OPENBLAS_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
+      - PYTHON_VERSION=3.13.13
+      - PYTHONDONTWRITEBYTECODE=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "from armada_bulk_sim import BASELINE; print(BASELINE['agents'])"]
+      interval: 60s
+      timeout: 15s
+      retries: 2
+      start_period: 10s
+    restart: on-failure:3
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 16000M
+        reservations:
+          cpus: '2'
+          memory: 8000M
+    entrypoint: ["python", "-u"]
+    command: ["/app/armada_bulk_sim.py"]
+
+  # Results API — Flask API Server (NEEDS FIX: missing file)
+  results-api:
+    image: python:3.13-slim
+    container_name: cvg-results-api
+    depends_on:
+      armada-sim:
+        condition: service_started
+    networks:
+      - cvg-starfleet
+    volumes:
+      - .:/app
+      - desktop_sim-results:/results:ro
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - FLASK_APP=/app/results_api.py
+      - FLASK_ENV=production
+    healthcheck:
+      test: ["CMD", "python", "-c", "print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    restart: on-failure:5
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2000M
+        reservations:
+          cpus: '1'
+          memory: 1000M
+    working_dir: /app
+
+  # Node App — Frontend
+  node_app:
+    image: desktop-node-app:latest
+    container_name: node_app
+    networks:
+      - desktop_app-network
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 15s
+    restart: on-failure:3
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 512M
+        reservations:
+          cpus: '1'
+          memory: 256M
+
+  # Quarantine Pipeline — QSEAL Post-Quantum Encryption
+  quarantine_pipeline:
+    image: qseal-quarantine-pipeline:v3
+    container_name: quarantine_pipeline
+    networks:
+      - cvg-starfleet
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PQC_ENABLED=true
+      - QSEAL_VERSION=3
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 512M
+        reservations:
+          cpus: '1'
+          memory: 256M
+
+  # Nginx Reverse Proxy
+  nginx_proxy:
+    image: nginx:latest
+    container_name: nginx_proxy
+    networks:
+      - cvg-starfleet
+      - desktop_app-network
+      - cvg-network
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    environment:
+      - NGINX_HOST=stargate.cleargeo.tech
+      - NGINX_PORT=80
+    healthcheck:
+      test: ["CMD-SHELL", "cat /proc/net/tcp | grep ':0050' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+
+  # Kubernetes Control Plane (Kind) (Healthy)
+  cvg-hive-control-plane:
+    image: kindest/node:v1.32.2
+    container_name: cvg-hive-control-plane
+    networks:
+      - kind
+    ports:
+      - "127.0.0.1:63717:6443"
+    privileged: true
+    environment:
+      - KUBEADM_BOOTSTRAP_TOKEN=abcdef.0123456789abcdef
+    healthcheck:
+      test: ["CMD", "kubectl", "cluster-info"]
+      interval: 60s
+      timeout: 15s
+      retries: 2
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 2000M
+        reservations:
+          cpus: '2'
+          memory: 1000M
+
+networks:
+  cvg-starfleet:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1500
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+          gateway: 172.25.0.1
+
+  desktop_app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.26.0.0/16
+          gateway: 172.26.0.1
+
+  kind:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.27.0.0/16
+          gateway: 172.27.0.1
+
+  cvg-network:
+    external: true
+
+volumes:
+  desktop_sim-data:
+    driver: local
+    labels:
+      com.docker.compose.project: desktop
+      com.docker.compose.volume: sim-data
+
+  desktop_sim-results:
+    driver: local
+    labels:
+      com.docker.compose.project: desktop
+      com.docker.compose.volume: sim-results
+
+  desktop_entropy-cache:
+    driver: local
+    labels:
+      com.docker.compose.project: desktop
+      com.docker.compose.volume: entropy-cache

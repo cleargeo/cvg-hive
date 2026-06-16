@@ -1,0 +1,112 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Distribution
+dist/
+build/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Docker
+.dockerignore
+
+# Keys and certificates (NEVER COMMIT)
+device_keys/
+pqc_certificates/
+pqc_fleet_output/
+node_configs/
+entangle_output/
+rally_output/
+strange_output/
+phase1_test_keys/
+hot_patch/
+*.pem
+*.key
+*.crt
+*.csr
+fingerprints.json
+
+# Waxcell ledger (internal)
+waxcell_ledger.jsonl
+waxcell_ledger_pqc.jsonl
+
+# Internal analysis
+*_analysis.md
+*_audit.md
+*_pentest.md
+*_scan.md
+
+# IDE specific
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# OS specific
+Thumbs.db
+ehthumbs.db
+ehthumbs.db
+Desktop.ini
